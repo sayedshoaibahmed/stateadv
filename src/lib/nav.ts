@@ -1,27 +1,17 @@
 /**
- * The menu (UI spec section 2). One list for everybody: Owners and Managers see the same menu (Q10).
- * Pure data and pure rules, so they are unit-tested without a browser.
+ * The menu — Resort Manager (billing) is a narrower, billing-only product: five places, no booking/guest/resort
+ * MANAGEMENT screens. Pure data and pure rules, so they are unit-tested without a browser.
  *
  * An item whose page has not been built yet is listed but cannot be opened (`ready: false`): the screen shows it
- * greyed with "Soon". That keeps the menu the owner asked for without a link that leads nowhere. When a later step
- * builds a page, only its `ready` flag changes.
+ * greyed with "Soon". That keeps the menu honest without a link that leads nowhere. When a later step builds a
+ * page, only its `ready` flag changes.
  */
 export type IconKey =
-  | "dashboard"
+  | "billing"
   | "bookings"
-  | "add"
-  | "approvals"
   | "payments"
   | "refunds"
-  | "calendar"
-  | "guests"
   | "reports"
-  | "old"
-  | "resorts"
-  | "partners"
-  | "activity"
-  | "settings"
-  | "people"
   | "more";
 
 export interface NavItem {
@@ -31,46 +21,39 @@ export interface NavItem {
   icon: IconKey;
   /** false = the page comes in a later step */
   ready: boolean;
-  /** show the number of payments and refunds waiting for approval */
+  /** show the number of bills still pending payment */
   badge?: "waiting";
 }
 
 export const MENU: readonly NavItem[] = [
   {
-    key: "dashboard",
-    label: "Dashboard",
+    key: "billing",
+    label: "Billing",
     href: "/dashboard",
-    icon: "dashboard",
+    icon: "billing",
+    ready: true,
+  },
+  {
+    key: "reports",
+    label: "Reports & Resorts",
+    href: "/reports",
+    icon: "reports",
     ready: true,
   },
   {
     key: "bookings",
-    label: "Bookings",
+    label: "Monthly Bills",
     href: "/bookings",
     icon: "bookings",
     ready: true,
   },
   {
-    key: "add",
-    label: "Add Booking",
-    href: "/bookings/new",
-    icon: "add",
-    ready: true,
-  },
-  {
-    key: "approvals",
-    label: "Waiting for Approval",
-    href: "/approvals",
-    icon: "approvals",
-    ready: true,
-    badge: "waiting",
-  },
-  {
     key: "payments",
-    label: "Payments",
+    label: "Pending Payments",
     href: "/payments",
     icon: "payments",
     ready: true,
+    badge: "waiting",
   },
   {
     key: "refunds",
@@ -79,77 +62,14 @@ export const MENU: readonly NavItem[] = [
     icon: "refunds",
     ready: true,
   },
-  {
-    key: "calendar",
-    label: "Calendar",
-    href: "/calendar",
-    icon: "calendar",
-    ready: true,
-  },
-  {
-    key: "guests",
-    label: "Guests",
-    href: "/guests",
-    icon: "guests",
-    ready: true,
-  },
-  {
-    key: "reports",
-    label: "Collection Reports",
-    href: "/reports",
-    icon: "reports",
-    ready: true,
-  },
-  {
-    key: "old",
-    label: "Old Records",
-    href: "/old-records",
-    icon: "old",
-    ready: true,
-  },
-  {
-    key: "resorts",
-    label: "Resorts",
-    href: "/settings/resorts",
-    icon: "resorts",
-    ready: true,
-  },
-  {
-    key: "partners",
-    label: "Agents & Partners",
-    href: "/settings/co",
-    icon: "partners",
-    ready: true,
-  },
-  {
-    key: "activity",
-    label: "Activity",
-    href: "/activity",
-    icon: "activity",
-    ready: true,
-  },
-  {
-    key: "settings",
-    label: "Settings",
-    href: "/settings",
-    icon: "settings",
-    ready: true,
-  },
-  {
-    key: "people",
-    label: "People",
-    href: "/users",
-    icon: "people",
-    ready: true,
-  },
 ];
 
-/** The bottom bar on a phone: five places, with Add in the middle. "More" opens the whole menu. */
+/** The bottom bar on a phone: the same five places. "More" opens the whole menu. */
 export const MOBILE_KEYS = [
-  "dashboard",
+  "billing",
   "bookings",
-  "add",
-  "approvals",
+  "payments",
+  "refunds",
   "more",
 ] as const;
 
@@ -170,7 +90,9 @@ export function mobileItems(): NavItem[] {
 /** The pages where the resort filter in the top bar is used (more are added as pages learn to use it). */
 export const RESORT_FILTER_PATHS: readonly string[] = [
   "/dashboard",
-  "/calendar",
+  "/bookings",
+  "/payments",
+  "/refunds",
 ];
 
 export function showsResortFilter(pathname: string): boolean {

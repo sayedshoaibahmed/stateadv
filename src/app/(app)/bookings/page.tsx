@@ -1,16 +1,31 @@
 import type { Metadata } from "next";
-import { BookingListView } from "@/components/app/bookings/booking-list-view";
+import { MonthlyBillsView } from "@/components/app/billing/monthly-bills-view";
 import { requireUser } from "@/lib/auth/session";
-import {
-  loadBookingList,
-  loadFormOptions,
-  loadResortNames,
-} from "@/lib/bookings/data";
-import { parseBookingFilter } from "@/lib/bookings/list";
+import { loadBookingList, loadResortNames } from "@/lib/bookings/data";
+import { loadSummary } from "@/lib/dashboard/data";
+import { parseDashboardFilter } from "@/lib/dashboard/filters";
+import type { BookingFilter } from "@/lib/bookings/list";
 
-export const metadata: Metadata = { title: "Bookings" };
+export const metadata: Metadata = { title: "Monthly Bills" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+const ALL_BILLS_FILTER: BookingFilter = {
+  q: "",
+  resort: null,
+  status: null,
+  dateType: "booking",
+  from: null,
+  to: null,
+  coCategory: null,
+  method: null,
+  hasPending: false,
+  hasWaiting: false,
+  refundDue: false,
+  adjusted: false,
+  page: 1,
+  problem: null,
+};
 
 export default async function BookingsPage({
   searchParams,
@@ -18,18 +33,17 @@ export default async function BookingsPage({
   searchParams: SearchParams;
 }) {
   await requireUser();
-  const f = parseBookingFilter(await searchParams);
-  const [list, options, names] = await Promise.all([
-    loadBookingList(f),
-    loadFormOptions(),
+  const dashboardFilter = parseDashboardFilter(await searchParams);
+  const [list, resortNames, summary] = await Promise.all([
+    loadBookingList(ALL_BILLS_FILTER),
     loadResortNames(),
+    loadSummary(dashboardFilter),
   ]);
   return (
-    <BookingListView
-      f={f}
-      list={list}
-      options={options.ok ? options.data : null}
-      resortNames={names}
+    <MonthlyBillsView
+      rows={list.ok ? list.data.rows : []}
+      resortNames={resortNames}
+      monthlyRevenuePaise={summary.ok ? summary.data.expectedPaise : 0}
     />
   );
 }

@@ -211,7 +211,7 @@ export function BookingForm({
       onSubmit={submit}
       className="grid max-w-3xl gap-8"
       noValidate
-      aria-label={mode === "create" ? "Add booking" : "Edit booking"}
+      aria-label={mode === "create" ? "Add bill" : "Edit bill"}
     >
       {message ? (
         <p
@@ -771,7 +771,7 @@ export function BookingForm({
           className="min-h-12 px-6 text-base"
           disabled={pending}
         >
-          {pending ? "Saving…" : "Save Booking"}
+          {pending ? "Saving…" : "Save Bill"}
         </Button>
         <Button
           type="button"

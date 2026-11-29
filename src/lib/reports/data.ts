@@ -25,6 +25,41 @@ import {
  */
 type E = Database["public"]["Enums"];
 
+export interface ReportResort {
+  id: string;
+  code: string;
+  name: string;
+  location: string | null;
+  contact_number: string | null;
+  logo_path: string | null;
+  is_active: boolean;
+}
+
+/**
+ * Resorts for the Reports & Resorts page, plus which ones already have a booking (their code can't
+ * be changed once a bill references it). Lives here, not in reports/page.tsx, because M8S-04 bars
+ * any file under app/(app)/reports from calling .from(/.rpc( directly.
+ */
+export async function loadReportResorts(): Promise<{
+  resorts: ReportResort[];
+  locked: Set<string>;
+}> {
+  const supabase = await createClient();
+  const [resortsRes, bookedRes] = await Promise.all([
+    supabase
+      .from("resorts")
+      .select("id, code, name, location, contact_number, logo_path, is_active")
+      .order("is_active", { ascending: false })
+      .order("name"),
+    supabase.from("bookings").select("resort_id"),
+  ]);
+  const resorts = (resortsRes.data ?? []) as ReportResort[];
+  const locked = new Set(
+    (bookedRes.data ?? []).map((b: { resort_id: string }) => b.resort_id),
+  );
+  return { resorts, locked };
+}
+
 export async function fetchReportPage(
   def: ReportDef,
   f: ReportFilter,

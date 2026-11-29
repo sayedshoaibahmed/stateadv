@@ -288,71 +288,40 @@ describe("dashboard alerts and activity wording", () => {
 describe("menu", () => {
   it("has the 14 documented items plus People, same for everyone", () => {
     const labels = MENU.map((m) => m.label);
+    // Resort Manager (billing) is a narrower, billing-only product: no booking/guest/resort
+    // MANAGEMENT screens, just the five billing places.
     for (const l of [
-      "Dashboard",
-      "Bookings",
-      "Add Booking",
-      "Waiting for Approval",
-      "Payments",
+      "Billing",
+      "Reports & Resorts",
+      "Monthly Bills",
+      "Pending Payments",
       "Refunds",
-      "Calendar",
-      "Guests",
-      "Collection Reports",
-      "Old Records",
-      "Resorts",
-      "Agents & Partners",
-      "Activity",
-      "Settings",
     ])
       expect(labels).toContain(l);
     expect(new Set(MENU.map((m) => m.key)).size).toBe(MENU.length);
   });
   it("unbuilt pages are not links; built ones are", () => {
     const ready = MENU.filter((m) => m.ready).map((m) => m.key);
-    // M4 built Bookings, Add Booking and Guests; M5 built Waiting for Approval, Payments and Refunds;
-    // M7 built Calendar, Old Records and Activity; M8 built Collection Reports
     expect(ready.sort()).toEqual([
-      "activity",
-      "add",
-      "approvals",
+      "billing",
       "bookings",
-      "calendar",
-      "dashboard",
-      "guests",
-      "old",
-      "partners",
       "payments",
-      "people",
       "refunds",
       "reports",
-      "resorts",
-      "settings",
     ]);
   });
-  it("mobile bar has five places with Add in the middle", () => {
+  it("mobile bar has five places with More last", () => {
     expect(mobileItems().map((i) => i.key)).toEqual([...MOBILE_KEYS]);
-    expect(mobileItems()[2].key).toBe("add");
+    expect(mobileItems().at(-1)!.key).toBe("more");
     expect(mobileItems()).toHaveLength(5);
   });
   it("the active item is the most specific built page", () => {
-    expect(activeKey("/dashboard")).toBe("dashboard");
-    expect(activeKey("/settings/resorts")).toBe("resorts");
-    expect(activeKey("/settings/resorts/abc")).toBe("resorts");
-    expect(activeKey("/settings/stay-types")).toBe("settings");
-    expect(activeKey("/settings/co")).toBe("partners");
-    expect(activeKey("/users/new")).toBe("people");
+    expect(activeKey("/dashboard")).toBe("billing");
     expect(activeKey("/bookings")).toBe("bookings");
     expect(activeKey("/bookings/abc")).toBe("bookings");
     expect(activeKey("/bookings/abc/edit")).toBe("bookings");
-    expect(activeKey("/bookings/new")).toBe("add");
-    expect(activeKey("/guests/abc")).toBe("guests");
-    expect(activeKey("/approvals")).toBe("approvals");
     expect(activeKey("/payments/abc/edit")).toBe("payments");
     expect(activeKey("/refunds/new")).toBe("refunds");
-    expect(activeKey("/calendar")).toBe("calendar");
-    expect(activeKey("/calendar/2026-03-10")).toBe("calendar");
-    expect(activeKey("/old-records")).toBe("old");
-    expect(activeKey("/activity")).toBe("activity");
     expect(activeKey("/reports")).toBe("reports");
     expect(activeKey("/dashboardx")).toBeNull();
   });
@@ -362,8 +331,9 @@ describe("menu", () => {
     expect(badgeText(7)).toBe("7");
     expect(badgeText(100)).toBe("99+");
     expect(showsResortFilter("/dashboard")).toBe(true);
-    expect(showsResortFilter("/calendar")).toBe(true);
-    expect(showsResortFilter("/calendar/2026-03-10")).toBe(true);
+    expect(showsResortFilter("/bookings")).toBe(true);
+    expect(showsResortFilter("/payments")).toBe(true);
+    expect(showsResortFilter("/refunds")).toBe(true);
     expect(showsResortFilter("/users")).toBe(false);
   });
 });

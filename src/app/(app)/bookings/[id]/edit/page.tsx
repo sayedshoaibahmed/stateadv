@@ -8,7 +8,7 @@ import { loadBookingDetail, loadFormOptions } from "@/lib/bookings/data";
 import { valuesFromBooking } from "@/lib/bookings/form";
 import { todayIst } from "@/lib/dates";
 
-export const metadata: Metadata = { title: "Edit booking" };
+export const metadata: Metadata = { title: "Edit bill" };
 
 type Params = Promise<{ id: string }>;
 
@@ -23,7 +23,7 @@ export default async function EditBookingPage({ params }: { params: Params }) {
     return (
       <main className="flex flex-1 flex-col gap-4 p-4">
         <ErrorState
-          title="The booking could not be loaded"
+          title="The bill could not be loaded"
           retryHref={`/bookings/${id}/edit`}
         />
       </main>

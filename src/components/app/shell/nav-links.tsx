@@ -4,22 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Activity,
-  BarChart3,
-  Banknote,
-  BookOpen,
+  Building2,
   CalendarDays,
-  CheckSquare,
-  Handshake,
-  History,
-  LayoutDashboard,
+  Clock,
   Menu,
-  PlusCircle,
+  ReceiptText,
   RotateCcw,
-  Settings,
-  Store,
-  Users,
-  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -39,21 +29,11 @@ import {
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<IconKey, LucideIcon> = {
-  dashboard: LayoutDashboard,
-  bookings: BookOpen,
-  add: PlusCircle,
-  approvals: CheckSquare,
-  payments: Banknote,
+  billing: ReceiptText,
+  bookings: CalendarDays,
+  payments: Clock,
   refunds: RotateCcw,
-  calendar: CalendarDays,
-  guests: UserRound,
-  reports: BarChart3,
-  old: History,
-  resorts: Store,
-  partners: Handshake,
-  activity: Activity,
-  settings: Settings,
-  people: Users,
+  reports: Building2,
   more: Menu,
 };
 
@@ -107,7 +87,7 @@ function Item({
         aria-current={active ? "page" : undefined}
         className={cn(
           base,
-          active ? "bg-primary text-primary-foreground" : "hover:bg-muted",
+          active ? "bg-accent text-accent-foreground" : "hover:bg-muted",
         )}
       >
         <Icon className="size-5 shrink-0" aria-hidden="true" />
@@ -125,10 +105,19 @@ export function Sidebar({ waiting }: { waiting: number | null }) {
   return (
     <nav
       aria-label="Main"
-      className="hidden w-56 shrink-0 overflow-y-auto border-r p-3 sm:block"
+      className="hidden w-[228px] shrink-0 flex-col overflow-y-auto border-r bg-sidebar sm:flex"
       data-testid="sidebar"
     >
-      <ul className="grid gap-1">
+      <div className="flex items-center gap-2 border-b px-4 py-4">
+        <ReceiptText
+          className="size-5 shrink-0 text-primary"
+          aria-hidden="true"
+        />
+        <span className="truncate font-semibold text-sidebar-foreground">
+          Resort Management
+        </span>
+      </div>
+      <ul className="grid gap-1 p-3">
         {MENU.map((m) => (
           <Item
             key={m.key}
@@ -142,7 +131,7 @@ export function Sidebar({ waiting }: { waiting: number | null }) {
   );
 }
 
-/** The bottom bar on a phone: Dashboard, Bookings, Add, Approvals, More. */
+/** The bottom bar on a phone: Billing, Bookings, Payments, Refunds, More. */
 export function BottomNav({ waiting }: { waiting: number | null }) {
   const pathname = usePathname();
   const current = activeKey(pathname);
@@ -182,9 +171,7 @@ export function BottomNav({ waiting }: { waiting: number | null }) {
                     aria-disabled="true"
                   >
                     <Icon className="size-5" aria-hidden="true" />
-                    {item.key === "add"
-                      ? "Add"
-                      : item.label.replace("Waiting for ", "")}
+                    {item.label}
                     <span className="sr-only"> (coming soon)</span>
                   </span>
                 </li>
@@ -203,7 +190,7 @@ export function BottomNav({ waiting }: { waiting: number | null }) {
                   )}
                 >
                   <Icon className="size-5" aria-hidden="true" />
-                  {item.key === "add" ? "Add" : item.label}
+                  {item.label}
                   {text ? (
                     <span className="absolute top-1 right-3 rounded-full bg-waiting px-1.5 text-[10px] text-white">
                       {text}

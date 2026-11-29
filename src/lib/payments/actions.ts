@@ -126,6 +126,18 @@ export async function addMoneyAction(input: unknown): Promise<
   };
   const warnings = (d.warnings ?? []).map((w) => w.code);
   const amount = rupees(values.amount);
+
+  // Resort Manager (billing) has no approval step: the person who records a payment or refund is
+  // treated as settling it on the spot. A fresh record starts at version 1, so approve it immediately
+  // with the same self-approval path the full app already supports and audits (never a database
+  // change — just skipping the manual second click). If this somehow fails, the money is still
+  // recorded; it just needs a manual Approve from the item's own page.
+  if (!d.duplicate) {
+    await (kind === "payment"
+      ? decidePayment(d.id, 1, "approve")
+      : decideRefund(d.id, 1, "approve"));
+  }
+
   revalidatePath("/payments");
   revalidatePath("/refunds");
   revalidatePath("/approvals");

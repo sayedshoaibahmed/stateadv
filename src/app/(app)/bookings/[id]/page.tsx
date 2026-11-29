@@ -8,7 +8,7 @@ import { loadMoneyList, type MoneyRow } from "@/lib/payments/data";
 import { parseMoneyFilter } from "@/lib/payments/list";
 import { todayIst } from "@/lib/dates";
 
-export const metadata: Metadata = { title: "Booking" };
+export const metadata: Metadata = { title: "Bill" };
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -28,7 +28,7 @@ export default async function BookingPage({
     return (
       <main className="flex flex-1 flex-col gap-4 p-4">
         <ErrorState
-          title="The booking could not be loaded"
+          title="The bill could not be loaded"
           retryHref={`/bookings/${id}`}
         />
       </main>

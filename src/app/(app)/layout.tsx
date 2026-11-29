@@ -45,7 +45,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2 sm:flex-nowrap sm:gap-3 sm:px-4">
-        <Link href="/dashboard" className="hidden font-semibold sm:block">
+        <Link href="/dashboard" className="font-semibold sm:hidden">
           Resort Management
         </Link>
         <GlobalSearch />

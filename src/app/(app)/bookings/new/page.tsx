@@ -8,7 +8,7 @@ import { emptyForm } from "@/lib/bookings/form";
 import { isIsoDate, todayIst } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Add booking" };
+export const metadata: Metadata = { title: "Add bill" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -61,9 +61,9 @@ export default async function NewBookingPage({
     <main className="flex flex-1 flex-col gap-4 p-3 sm:p-4">
       <div>
         <Link href="/bookings" className="text-sm underline underline-offset-4">
-          All bookings
+          All bills
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Add Booking</h1>
+        <h1 className="mt-2 text-2xl font-semibold">Add Bill</h1>
       </div>
       {options.ok ? (
         <BookingForm mode="create" options={options.data} initial={initial} />

@@ -777,7 +777,7 @@ describe("the booking form (VW-19..)", () => {
       "4. Who brought this booking (C/O)",
       "Payment plan",
       "5. Remarks",
-      "Save Booking",
+      "Save Bill",
     ])
       expect(t).toContain(s);
     expect(out.indexOf("Mobile number")).toBeLessThan(
