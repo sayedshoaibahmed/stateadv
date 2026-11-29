@@ -15,13 +15,24 @@ const m = vi.hoisted(() => ({
   booking: { current: null as Record<string, unknown> | null },
   rpc: vi.fn(),
   schedulePdf: vi.fn(),
+  createBookingLines: vi.fn(),
+  loadFormOptions: vi.fn(),
+  loadProviderChoices: vi.fn(),
+  addMoneyAction: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/pdf/schedule", () => ({ schedulePdf: m.schedulePdf }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: m.requireUser }));
+// These modules start with `import "server-only"`, which throws outside a Next.js server bundle: createBillAction
+// (added to bookings/actions.ts alongside the actions this file already tests) now reaches them, so they are
+// mocked here even though no test below exercises createBillAction itself.
+vi.mock("@/lib/bookings/data", () => ({ loadFormOptions: m.loadFormOptions }));
+vi.mock("@/lib/payments/data", () => ({ loadProviderChoices: m.loadProviderChoices }));
+vi.mock("@/lib/payments/actions", () => ({ addMoneyAction: m.addMoneyAction }));
 vi.mock("@/lib/db/actions", () => ({
   createBooking: m.createBooking,
+  createBookingLines: m.createBookingLines,
   updateBooking: m.updateBooking,
   setBookingStatus: m.setBookingStatus,
   cancelBooking: m.cancelBooking,

@@ -96,6 +96,37 @@ export const planChangeSchema = z.object({
   plan: z.array(planRow).max(24),
 });
 
+const billLine = z.object({
+  resortId: z.union([uuid, z.literal("")]),
+  tariff: short(20),
+  pax: short(6),
+  nights: short(6),
+});
+
+/** The multi-resort Billing screen (New Bill). A simplified sibling of bookingFormSchema: no stay-type choice
+ * (the screen picks the first active one itself), and the resort/tariff/pax/nights live per line instead of once. */
+export const billFormSchema = z.object({
+  guestId: uuid.nullable(),
+  guestName: short(120),
+  guestMobile: short(30),
+  guestEmail: short(200),
+  checkInDate: date,
+  coCategoryId: z.union([z.string().regex(/^\d{1,5}$/), z.literal("")]),
+  coEntryId: uuid.nullable(),
+  coName: short(120),
+  description: short(500),
+  lines: z.array(billLine).min(2).max(10),
+  advance: short(20),
+  method: z.enum(["cash", "upi", "card"]),
+  remarks: short(1000),
+});
+
+export const saveBillSchema = z.object({
+  values: billFormSchema,
+  recordAdvance: z.boolean(),
+  idempotencyKey: uuid,
+});
+
 export const guestFormSchema = z.object({
   id: uuid.optional(),
   fullName: short(120),

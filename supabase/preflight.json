@@ -40,5 +40,11 @@
         "values": ["SR1", "SR2", "SR3", "SR4"]
       }
     ]
+  },
+  "20261111000026": {
+    "why": "drops and re-adds bookings_base_formula to add an 'or line_count > 1' escape hatch for multi-resort bills; every existing row still has line_count = 1 by default, so the formula stays exactly as strict as before for them - no data is at risk",
+    "mustExist": {
+      "constraints": ["bookings_base_formula"]
+    }
   }
 }

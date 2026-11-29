@@ -289,9 +289,11 @@ describe("menu", () => {
   it("has the 14 documented items plus People, same for everyone", () => {
     const labels = MENU.map((m) => m.label);
     // Resort Manager (billing) is a narrower, billing-only product: no booking/guest/resort
-    // MANAGEMENT screens, just the five billing places.
+    // MANAGEMENT screens, just the six billing places. Billing (a new bill) is the default
+    // screen; Dashboard is the KPI summary that used to sit at Billing's old spot.
     for (const l of [
       "Billing",
+      "Dashboard",
       "Reports & Resorts",
       "Monthly Bills",
       "Pending Payments",
@@ -305,6 +307,7 @@ describe("menu", () => {
     expect(ready.sort()).toEqual([
       "billing",
       "bookings",
+      "dashboard",
       "payments",
       "refunds",
       "reports",
@@ -316,7 +319,8 @@ describe("menu", () => {
     expect(mobileItems()).toHaveLength(5);
   });
   it("the active item is the most specific built page", () => {
-    expect(activeKey("/dashboard")).toBe("billing");
+    expect(activeKey("/bookings/new")).toBe("billing");
+    expect(activeKey("/dashboard")).toBe("dashboard");
     expect(activeKey("/bookings")).toBe("bookings");
     expect(activeKey("/bookings/abc")).toBe("bookings");
     expect(activeKey("/bookings/abc/edit")).toBe("bookings");

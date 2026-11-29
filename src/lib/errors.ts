@@ -58,6 +58,8 @@ export const DB_ERROR_MESSAGES: Record<string, string> = {
   FINAL_NEGATIVE: "The final amount cannot be below zero.",
   ADJUSTMENT_REASON_REQUIRED:
     "Please give a reason of at least 5 characters for changing the final amount.",
+  BOOKING_LINES_MISMATCH:
+    "The resort lines do not add up to the bill. Please check the number of people, the days and the tariff on every line.",
   CO_TYPE_MISMATCH:
     "Please choose a C/O category and, if it has a list, a name from that list.",
   CO_INACTIVE: "This C/O category or name is switched off.",

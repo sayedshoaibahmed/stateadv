@@ -12,7 +12,7 @@ import {
   computeBookingAmounts,
   type PricingMethod,
 } from "@/lib/calc";
-import { daysBetween, isIsoDate, todayIst } from "@/lib/dates";
+import { addDays, daysBetween, isIsoDate, todayIst } from "@/lib/dates";
 import { MoneyError, formatPaise, parseRupeesToPaise } from "@/lib/money";
 
 export type { PricingMethod };
@@ -539,4 +539,170 @@ export function valuesFromBooking(
     remarks: b.remarks ?? "",
     changeReason: "",
   };
+}
+
+// ------------------------------------------------------------ multi-resort bills (Billing screen)
+
+/** One leg of a bill that spans several resorts: its own resort, tariff, headcount and number of days. */
+export interface BillLine {
+  resortId: string;
+  /** rupees as typed */
+  tariff: string;
+  pax: string;
+  /** number of days of the stay spent at this resort */
+  nights: string;
+}
+
+export function emptyBillLine(nights = ""): BillLine {
+  return { resortId: "", tariff: "", pax: "", nights };
+}
+
+export interface LinesPreview {
+  ok: true;
+  totalNights: number;
+  totalPax: number;
+  basePaise: number;
+  /** one amount per line, same order as the input */
+  lineAmounts: number[];
+}
+export type LinesResult =
+  | LinesPreview
+  | { ok: false; problem: string | null; lineProblems: (string | null)[] };
+
+/**
+ * The live total for a multi-resort bill. Each line is priced flat (people x tariff), the same
+ * "per_person_per_stay" rule every new bill already uses — the number of days only decides the
+ * check-out date (see `checkoutFromLines`), not the amount.
+ */
+export function previewLinesAmounts(lines: readonly BillLine[]): LinesResult {
+  let totalNights = 0;
+  let totalPax = 0;
+  let basePaise = 0;
+  const lineAmounts: number[] = [];
+  const lineProblems = lines.map((l) => {
+    if (!l.resortId) return "Choose a resort.";
+    const pax = Number(l.pax);
+    if (!/^\d+$/.test(l.pax.trim()) || pax < 1 || pax > 1000) {
+      return "Enter the number of people (1 to 1000).";
+    }
+    const nights = Number(l.nights);
+    if (!/^\d+$/.test(l.nights.trim()) || nights < 1 || nights > 366) {
+      return "Enter the number of days (1 to 366).";
+    }
+    const tariff = rupees(l.tariff, null);
+    if ("error" in tariff) return tariff.error;
+    const amount = pax * tariff.paise;
+    totalNights += nights;
+    totalPax = Math.max(totalPax, pax);
+    basePaise += amount;
+    lineAmounts.push(amount);
+    return null;
+  });
+  if (lineProblems.some(Boolean)) {
+    return { ok: false, problem: null, lineProblems };
+  }
+  return { ok: true, totalNights, totalPax, basePaise, lineAmounts };
+}
+
+/** A plain-English message when the resort lines are not ready to save, or null when they are. */
+export function validateLines(lines: readonly BillLine[]): string | null {
+  if (lines.length < 2) {
+    return "Add at least two resort lines for a bill spanning several resorts.";
+  }
+  if (lines.length > 10) return "A bill can have at most 10 resort lines.";
+  const r = previewLinesAmounts(lines);
+  return r.ok ? null : "Please complete every resort line.";
+}
+
+/** Check-out date = check-in date + the sum of every line's number of days. Empty while that is not known yet. */
+export function checkoutFromLines(
+  checkInDate: string,
+  lines: readonly BillLine[],
+): string {
+  if (!isIsoDate(checkInDate)) return "";
+  const totalNights = lines.reduce((sum, l) => sum + (Number(l.nights) || 0), 0);
+  if (totalNights <= 0) return "";
+  return addDays(checkInDate, totalNights);
+}
+
+/** The `"lines"` array `create_booking_lines` wants. Throws if the lines are not valid (call `validateLines` first). */
+export function buildLinesPayload(lines: readonly BillLine[]) {
+  const r = previewLinesAmounts(lines);
+  if (!r.ok) throw new Error("The resort lines are not complete.");
+  return lines.map((l) => ({
+    resort_id: l.resortId,
+    tariff_paise: (rupees(l.tariff) as { paise: number }).paise,
+    pax: Number(l.pax),
+    nights: Number(l.nights),
+  }));
+}
+
+/** The whole Billing screen's form state: customer details, resort lines, and how the advance is paid. */
+export interface BillFormValues {
+  guestId: string | null;
+  guestName: string;
+  guestMobile: string;
+  guestEmail: string;
+  checkInDate: string;
+  coCategoryId: string;
+  coEntryId: string | null;
+  coName: string;
+  /** optional, collapsed behind a "+" until opened */
+  description: string;
+  lines: BillLine[];
+  /** rupees as typed; the amount collected now (0 for "Save as Open Bill") */
+  advance: string;
+  method: "cash" | "upi" | "card";
+  remarks: string;
+}
+
+export function emptyBillForm(today: string = todayIst()): BillFormValues {
+  return {
+    guestId: null,
+    guestName: "",
+    guestMobile: "",
+    guestEmail: "",
+    checkInDate: today,
+    coCategoryId: "",
+    coEntryId: null,
+    coName: "",
+    description: "",
+    lines: [emptyBillLine(), emptyBillLine()],
+    advance: "",
+    method: "cash",
+    remarks: "",
+  };
+}
+
+export type BillFormErrors = Partial<Record<string, string>> & {
+  lines?: (string | null)[];
+};
+
+/** Friendly checks before saving a multi-resort bill. The database checks everything again. */
+export function validateBill(v: BillFormValues): BillFormErrors {
+  const e: BillFormErrors = {};
+  if (!v.guestId) {
+    if (v.guestName.trim() === "")
+      e.guestName = "Please enter the customer's name.";
+    const digits = v.guestMobile.replace(/\D/g, "");
+    if (digits.length < 5 || digits.length > 20)
+      e.guestMobile = "Please enter a valid mobile number.";
+  }
+  if (!isIsoDate(v.checkInDate))
+    e.checkInDate = "Please choose the check-in date.";
+  if (!v.coCategoryId) e.coCategoryId = "Please choose Care Of.";
+  const r = previewLinesAmounts(v.lines);
+  if (v.lines.length < 2) {
+    e.lines = v.lines.map(() => null);
+    e.linesTotal = "Add at least two resort lines.";
+  } else if (!r.ok) {
+    e.lines = r.lineProblems;
+    e.linesTotal = "Please complete every resort line.";
+  } else {
+    const advance = rupees(v.advance, 0);
+    if ("error" in advance) e.advance = advance.error;
+    else if (advance.paise > r.basePaise)
+      e.advance = "The advance cannot be more than the total.";
+  }
+  return e;
 }

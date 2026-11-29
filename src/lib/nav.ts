@@ -1,6 +1,7 @@
 /**
- * The menu — Resort Manager (billing) is a narrower, billing-only product: five places, no booking/guest/resort
- * MANAGEMENT screens. Pure data and pure rules, so they are unit-tested without a browser.
+ * The menu — Resort Manager (billing) is a narrower, billing-only product: six places, no booking/guest/resort
+ * MANAGEMENT screens. Billing (a new bill) is the default screen; Dashboard is the KPI summary that used to sit
+ * at Billing's old spot. Pure data and pure rules, so they are unit-tested without a browser.
  *
  * An item whose page has not been built yet is listed but cannot be opened (`ready: false`): the screen shows it
  * greyed with "Soon". That keeps the menu honest without a link that leads nowhere. When a later step builds a
@@ -8,6 +9,7 @@
  */
 export type IconKey =
   | "billing"
+  | "dashboard"
   | "bookings"
   | "payments"
   | "refunds"
@@ -29,8 +31,15 @@ export const MENU: readonly NavItem[] = [
   {
     key: "billing",
     label: "Billing",
-    href: "/dashboard",
+    href: "/bookings/new",
     icon: "billing",
+    ready: true,
+  },
+  {
+    key: "dashboard",
+    label: "Dashboard",
+    href: "/dashboard",
+    icon: "dashboard",
     ready: true,
   },
   {
@@ -64,10 +73,10 @@ export const MENU: readonly NavItem[] = [
   },
 ];
 
-/** The bottom bar on a phone: the same five places. "More" opens the whole menu. */
+/** The bottom bar on a phone: the four most-used places (Bookings lives in "More" there). "More" opens the whole menu. */
 export const MOBILE_KEYS = [
   "billing",
-  "bookings",
+  "dashboard",
   "payments",
   "refunds",
   "more",

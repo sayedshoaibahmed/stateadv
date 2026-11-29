@@ -126,6 +126,75 @@ export type Database = {
         };
         Relationships: [];
       };
+      booking_lines: {
+        Row: {
+          base_amount_paise: number;
+          booking_id: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          line_no: number;
+          nights: number;
+          pax: number;
+          resort_id: string;
+          tariff_per_person_paise: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          base_amount_paise: number;
+          booking_id: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          line_no: number;
+          nights: number;
+          pax: number;
+          resort_id: string;
+          tariff_per_person_paise: number;
+        };
+        Update: {
+          base_amount_paise?: number;
+          booking_id?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          line_no?: number;
+          nights?: number;
+          pax?: number;
+          resort_id?: string;
+          tariff_per_person_paise?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "booking_lines_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: false;
+            referencedRelation: "booking_financials";
+            referencedColumns: ["booking_id"];
+          },
+          {
+            foreignKeyName: "booking_lines_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: false;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "booking_lines_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "user_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "booking_lines_resort_id_fkey";
+            columns: ["resort_id"];
+            isOneToOne: false;
+            referencedRelation: "resorts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       booking_pdf_versions: {
         Row: {
           booking_id: string;
@@ -247,6 +316,7 @@ export type Database = {
           guest_name: string;
           id: string;
           idempotency_key: string;
+          line_count: number;
           manual_adjustment_paise: number;
           manual_adjustment_reason: string | null;
           nights: number;
@@ -295,6 +365,7 @@ export type Database = {
           guest_name: string;
           id?: string;
           idempotency_key: string;
+          line_count?: number;
           manual_adjustment_paise?: number;
           manual_adjustment_reason?: string | null;
           nights: number;
@@ -342,6 +413,7 @@ export type Database = {
           guest_name?: string;
           id?: string;
           idempotency_key?: string;
+          line_count?: number;
           manual_adjustment_paise?: number;
           manual_adjustment_reason?: string | null;
           nights?: number;
@@ -1889,6 +1961,10 @@ export type Database = {
         Returns: undefined;
       };
       create_booking: {
+        Args: { p_idem: string; p_payload: Json; p_plan: Json };
+        Returns: Json;
+      };
+      create_booking_lines: {
         Args: { p_idem: string; p_payload: Json; p_plan: Json };
         Returns: Json;
       };

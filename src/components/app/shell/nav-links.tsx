@@ -7,6 +7,7 @@ import {
   Building2,
   CalendarDays,
   Clock,
+  LayoutDashboard,
   Menu,
   ReceiptText,
   RotateCcw,
@@ -30,6 +31,7 @@ import { cn } from "@/lib/utils";
 
 const ICONS: Record<IconKey, LucideIcon> = {
   billing: ReceiptText,
+  dashboard: LayoutDashboard,
   bookings: CalendarDays,
   payments: Clock,
   refunds: RotateCcw,

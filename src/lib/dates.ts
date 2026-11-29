@@ -53,6 +53,15 @@ export function daysBetween(from: IsoDate, to: IsoDate): number {
   return Math.round((isoDateToUtcMs(to) - isoDateToUtcMs(from)) / DAY_MS);
 }
 
+/** A calendar date, `days` whole days later (negative goes earlier): "2026-11-12" + 3 -> "2026-11-15". */
+export function addDays(date: IsoDate, days: number): IsoDate {
+  const d = new Date(isoDateToUtcMs(date) + days * DAY_MS);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 /**
  * Number of nights (PRD FR-BK-4, decided D4): IST calendar date of
  * check-out minus IST calendar date of check-in. Times are ignored, so a

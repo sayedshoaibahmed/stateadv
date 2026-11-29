@@ -1,18 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { BookingForm } from "@/components/app/bookings/booking-form";
+import { NewBillForm } from "@/components/app/billing/new-bill-form";
 import { ErrorState } from "@/components/app/states";
 import { requireUser } from "@/lib/auth/session";
 import { loadFormOptions } from "@/lib/bookings/data";
-import { emptyForm } from "@/lib/bookings/form";
-import { isIsoDate, todayIst } from "@/lib/dates";
+import { isIsoDate } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Add bill" };
+export const metadata: Metadata = { title: "Billing" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export default async function NewBookingPage({
+export default async function NewBillPage({
   searchParams,
 }: {
   searchParams: SearchParams;
@@ -20,11 +18,9 @@ export default async function NewBookingPage({
   await requireUser();
   const sp = await searchParams;
   const options = await loadFormOptions();
-  const initial = emptyForm(todayIst());
-  // The pricing-method choice was removed from the form: every new booking is priced
-  // flat (tariff x people), with no automatic per-night multiplier.
-  initial.pricingMethod = "per_person_per_stay";
-  // "New booking for this guest" from a guest page
+
+  // "New bill for this guest" from a guest page
+  let initialGuest: { id: string; name: string; mobile: string } | null = null;
   const guestParam = Array.isArray(sp.guest) ? sp.guest[0] : sp.guest;
   if (
     guestParam &&
@@ -35,38 +31,34 @@ export default async function NewBookingPage({
     const supabase = await createClient();
     const { data } = await supabase
       .from("guests")
-      .select("id, full_name, mobile, email")
+      .select("id, full_name, mobile")
       .eq("id", guestParam)
       .maybeSingle();
     if (data)
-      Object.assign(initial, {
-        guestId: data.id,
-        guestName: data.full_name,
-        guestMobile: data.mobile,
-        guestEmail: data.email ?? "",
-      });
+      initialGuest = { id: data.id, name: data.full_name, mobile: data.mobile };
   }
-  // "Add Booking for this date" from the calendar: the check-in date (and the resort) are filled in
+
+  // "Add Booking for this date" from the calendar: the check-in date (and the resort of the first line) are filled in
   const checkinParam = Array.isArray(sp.checkin) ? sp.checkin[0] : sp.checkin;
-  if (checkinParam && isIsoDate(checkinParam))
-    initial.checkInDate = checkinParam;
+  const initialCheckIn =
+    checkinParam && isIsoDate(checkinParam) ? checkinParam : undefined;
   const resortParam = Array.isArray(sp.resort) ? sp.resort[0] : sp.resort;
-  if (
+  const initialResortId =
     resortParam &&
     options.ok &&
     options.data.resorts.some((r) => r.id === resortParam && r.active)
-  )
-    initial.resortId = resortParam;
+      ? resortParam
+      : undefined;
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-3 sm:p-4">
-      <div>
-        <Link href="/bookings" className="text-sm underline underline-offset-4">
-          All bills
-        </Link>
-        <h1 className="mt-2 text-2xl font-semibold">Add Bill</h1>
-      </div>
       {options.ok ? (
-        <BookingForm mode="create" options={options.data} initial={initial} />
+        <NewBillForm
+          options={options.data}
+          initialGuest={initialGuest}
+          initialCheckIn={initialCheckIn}
+          initialResortId={initialResortId}
+        />
       ) : (
         <ErrorState
           title="The form could not be loaded"

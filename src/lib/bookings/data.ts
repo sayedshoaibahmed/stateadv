@@ -132,6 +132,16 @@ export interface BookingDetail {
     status: "pending" | "running" | "failed";
     lastError: string | null;
   }[];
+  /** only present for a bill spanning several resorts (booking.line_count > 1); empty otherwise */
+  lines: {
+    lineNo: number;
+    resortId: string;
+    resortName: string;
+    tariffPerPersonPaise: number;
+    pax: number;
+    nights: number;
+    baseAmountPaise: number;
+  }[];
 }
 
 export async function loadBookingDetail(
@@ -213,6 +223,24 @@ export async function loadBookingDetail(
           .eq("booking_id", id)
           .in("status", ["pending", "running", "failed"]),
       ]);
+    let lines: BookingDetail["lines"] = [];
+    if (booking.line_count > 1) {
+      const { data: ls } = await supabase
+        .from("booking_lines")
+        .select("line_no, resort_id, tariff_per_person_paise, pax, nights, base_amount_paise, resorts(name)")
+        .eq("booking_id", id)
+        .order("line_no");
+      lines = (ls ?? []).map((l) => ({
+        lineNo: l.line_no,
+        resortId: l.resort_id,
+        resortName:
+          (l.resorts as { name: string } | null)?.name ?? "Unknown resort",
+        tariffPerPersonPaise: l.tariff_per_person_paise,
+        pax: l.pax,
+        nights: l.nights,
+        baseAmountPaise: l.base_amount_paise,
+      }));
+    }
     const name = (uid: string | null) =>
       uid
         ? ((people.data ?? []).find((p) => p.id === uid)?.full_name ?? null)
@@ -244,6 +272,7 @@ export async function loadBookingDetail(
           ? [{ status: j.status, lastError: j.last_error }]
           : [],
       ),
+      lines,
     };
   });
 }

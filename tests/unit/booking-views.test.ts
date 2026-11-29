@@ -406,6 +406,7 @@ function detail(
     cancelledByName: null,
     pdfs: [],
     pdfJobs: [],
+    lines: [],
   };
 }
 const view = (

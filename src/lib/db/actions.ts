@@ -32,6 +32,18 @@ export const createBooking = async (
     p_idem: idempotencyKey,
   });
 
+/** A bill that spans several resorts: `payload.lines` carries 2-10 {resort_id, tariff_paise, pax, nights} entries. */
+export const createBookingLines = async (
+  payload: Json,
+  plan: Json[],
+  idempotencyKey: string,
+) =>
+  run("create_booking_lines", {
+    p_payload: payload,
+    p_plan: plan,
+    p_idem: idempotencyKey,
+  });
+
 export const updateBooking = async (
   id: string,
   expectedVersion: number,

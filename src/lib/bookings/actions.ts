@@ -7,6 +7,7 @@ import {
   cancelBooking,
   changeCancellationCharge,
   createBooking,
+  createBookingLines,
   planPreview,
   setBookingStatus,
   setPaymentSchedule,
@@ -21,11 +22,17 @@ import { createClient } from "@/lib/supabase/server";
 import { todayIst } from "@/lib/dates";
 import { checkCancel, parseCharge } from "@/lib/bookings/cancel";
 import {
+  buildLinesPayload,
   buildPayload,
   buildPlanRows,
   previewAmounts,
+  previewLinesAmounts,
+  rupees,
+  validateBill,
   validateBooking,
+  type BillFormValues,
 } from "@/lib/bookings/form";
+import { loadFormOptions } from "@/lib/bookings/data";
 import {
   checkEditPlan,
   isPlanPreview,
@@ -36,10 +43,14 @@ import {
   chargeChangeSchema,
   guestFormSchema,
   planChangeSchema,
+  saveBillSchema,
   saveEditBookingSchema,
   saveNewBookingSchema,
   statusSchema,
 } from "@/lib/bookings/schemas";
+import { addMoneyAction } from "@/lib/payments/actions";
+import { loadProviderChoices } from "@/lib/payments/data";
+import { emptyMoneyForm, type MoneyFormValues } from "@/lib/payments/form";
 
 /**
  * Server actions for the booking, guest and payment-app screens (M4). Each one:
@@ -88,6 +99,99 @@ export async function createBookingAction(
     code: d.booking_code,
     duplicate: d.duplicate === true,
     message: `Booking ${d.booking_code} saved.`,
+  };
+}
+
+/**
+ * The Billing screen's "Save Bill" / "Save as Open Bill": a bill spanning 2-10 resort lines. Both buttons create the
+ * same booking through `create_booking_lines`; they differ only in whether the advance is also recorded as a real,
+ * instantly-settled payment (`recordAdvance`) - "Save as Open Bill" leaves it for Pending Payments to collect later.
+ */
+export async function createBillAction(
+  input: unknown,
+): Promise<ActionResult<{ id: string; code: string; duplicate: boolean }>> {
+  await requireUser();
+  const p = saveBillSchema.safeParse(input);
+  if (!p.success) return zodFail(p.error);
+  const { values: v, recordAdvance, idempotencyKey } = p.data;
+  const errors = validateBill(v as BillFormValues);
+  if (Object.keys(errors).length > 0)
+    return fail(CHECK, errors as Record<string, string>);
+  const lines = previewLinesAmounts(v.lines);
+  if (!lines.ok) return fail(CHECK);
+
+  const options = await loadFormOptions();
+  if (!options.ok) return fail("The form could not be loaded.");
+  const stayType = options.data.stayTypes.find((s) => s.active);
+  if (!stayType) return fail("No stay type is set up. Please add one first.");
+
+  const advance = rupees(v.advance, 0);
+  const advancePaise = "error" in advance ? 0 : advance.paise;
+  const balancePaise = lines.basePaise - advancePaise;
+
+  const payload: Record<string, unknown> = {
+    stay_type_id: stayType.id,
+    check_in_at: `${v.checkInDate}T14:00:00+05:30`,
+    co_category_id: Number(v.coCategoryId),
+    co_entry_id: v.coEntryId,
+    co_name: v.coName.trim() === "" ? null : v.coName.trim(),
+    pricing_method: "per_person_per_stay",
+    extra_charges_paise: 0,
+    discount_paise: 0,
+    manual_adjustment_paise: 0,
+    remarks:
+      v.description.trim() === "" && v.remarks.trim() === ""
+        ? null
+        : [v.description.trim(), v.remarks.trim()].filter(Boolean).join(" — "),
+    lines: buildLinesPayload(v.lines),
+  };
+  if (v.guestId) payload.guest_id = v.guestId;
+  else {
+    payload.guest_name = v.guestName.trim();
+    payload.guest_mobile = v.guestMobile.trim();
+  }
+  const plan = [
+    ...(advancePaise > 0
+      ? [{ label: "Advance", due_date: todayIst(), amount_paise: advancePaise }]
+      : []),
+    ...(balancePaise > 0
+      ? [{ label: "Balance", due_date: v.checkInDate, amount_paise: balancePaise }]
+      : []),
+  ];
+
+  const r = await createBookingLines(payload, plan, idempotencyKey);
+  if (!r.ok) return asFail(r);
+  const d = r.data as { id: string; booking_code: string; duplicate?: boolean };
+  schedulePdf(d.id);
+
+  if (recordAdvance && advancePaise > 0 && !d.duplicate) {
+    const providers = await loadProviderChoices();
+    const provider = providers.find((x) => x.method === v.method && x.active);
+    const money: MoneyFormValues = {
+      ...emptyMoneyForm(d.id),
+      amount: v.advance,
+      method: v.method,
+      providerId: provider ? String(provider.id) : "",
+    };
+    // Best-effort: the bill is already saved either way; a payment-recording hiccup
+    // just leaves the amount to be collected from Pending Payments instead.
+    await addMoneyAction({
+      kind: "payment",
+      values: money,
+      files: [],
+      idempotencyKey: crypto.randomUUID(),
+    });
+  }
+
+  revalidatePath("/bookings");
+  revalidatePath("/dashboard");
+  revalidatePath("/payments");
+  return {
+    ok: true,
+    id: d.id,
+    code: d.booking_code,
+    duplicate: d.duplicate === true,
+    message: `Bill ${d.booking_code} saved.`,
   };
 }
 

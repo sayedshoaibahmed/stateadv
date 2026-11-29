@@ -31,7 +31,11 @@ export default async function EditBookingPage({ params }: { params: Params }) {
   }
   if (!d.data) notFound();
   const { booking: b, guest, resort, schedules } = d.data;
-  if (b.status === "cancelled" || b.status === "no_show")
+  if (
+    b.status === "cancelled" ||
+    b.status === "no_show" ||
+    (b.line_count ?? 1) > 1 // a bill spanning several resorts cannot be edited yet
+  )
     redirect(`/bookings/${b.id}`);
   const today = todayIst();
   const locked = schedules
