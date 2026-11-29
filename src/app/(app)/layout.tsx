@@ -43,7 +43,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const waiting = loadWaitingCount();
   const resorts = loadResortChoices();
   return (
-    <div className="flex min-h-full flex-1 flex-col">
+    <div className="flex h-dvh flex-col">
       <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2 sm:flex-nowrap sm:gap-3 sm:px-4">
         <Link href="/dashboard" className="font-semibold sm:hidden">
           Resort Management
@@ -69,11 +69,16 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </form>
         </div>
       </header>
-      <div className="flex flex-1">
+      <div className="flex min-h-0 flex-1">
         <Suspense fallback={<Sidebar waiting={null} />}>
           <WaitingSidebar promise={waiting} />
         </Suspense>
-        <div className="flex min-w-0 flex-1 flex-col pb-20 sm:pb-0">
+        {/*
+          A bounded height (h-dvh above) with this pane as the one that scrolls, rather than the whole
+          document: the header, sidebar and bottom bar stay in place, and a page that fits (like Billing)
+          needs no scrolling at all instead of being at the mercy of the window's own height.
+        */}
+        <div className="flex min-w-0 flex-1 flex-col overflow-y-auto pb-20 sm:pb-0">
           {children}
         </div>
       </div>

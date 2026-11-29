@@ -553,7 +553,8 @@ export interface BillLine {
   nights: string;
 }
 
-export function emptyBillLine(nights = ""): BillLine {
+/** `nights` defaults to 1, not empty, so the check-out date always shows something as soon as a resort is picked. */
+export function emptyBillLine(nights = "1"): BillLine {
   return { resortId: "", tariff: "", pax: "", nights };
 }
 

@@ -27,12 +27,16 @@ import { formatPaise } from "@/lib/money";
 import type { FormOptions } from "@/lib/bookings/data";
 import { cn } from "@/lib/utils";
 
-const field = "min-h-11 w-full";
+const input = "h-9 w-full";
+const label = "text-xs font-medium text-muted-foreground";
 
 /**
- * Billing — a bill that can span several resorts. Each line in "Stay & tariff" has its own resort,
- * tariff and headcount; the check-out date is never typed, it is the check-in date plus the sum of
- * every line's number of days (UI spec: Resort Manager billing redesign, 2026-11-29).
+ * Billing — a bill that can span several resorts, laid out to fit one screen with no page scroll:
+ * customer details and the resort-lines table sit in the left column, the live total and actions in
+ * a fixed right column; only the lines table itself scrolls if it grows past a few rows. Each line
+ * has its own resort, tariff and headcount; the check-out date is never typed, it is the check-in
+ * date plus the sum of every line's number of days, which itself defaults to 1 but stays editable
+ * (UI spec: Resort Manager billing redesign, 2026-11-29 / follow-up).
  */
 export function NewBillForm({
   options,
@@ -106,8 +110,8 @@ export function NewBillForm({
     hint: x.mobile ?? undefined,
   }));
 
-  function chooseCategory(id: number) {
-    set({ coCategoryId: String(id), coEntryId: null, coName: "" });
+  function chooseCategory(id: string) {
+    set({ coCategoryId: id, coEntryId: null, coName: "" });
     setAdding(false);
   }
 
@@ -162,13 +166,13 @@ export function NewBillForm({
   }
 
   return (
-    <div className="grid gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
-        <h1 className="text-xl font-semibold">Billing</h1>
+    <div className="flex h-full min-h-0 flex-1 flex-col gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-lg font-semibold">Billing</h1>
         <Button
           type="button"
           variant="outline"
-          className={cn(field, "w-auto")}
+          size="sm"
           onClick={() => setShowOpenBill((s) => !s)}
         >
           {showOpenBill ? "New bill" : "Open an existing bill"}
@@ -178,418 +182,414 @@ export function NewBillForm({
       {showOpenBill ? (
         <section
           aria-label="Find an existing bill"
-          className="grid gap-3 rounded-lg border bg-muted/30 p-4"
+          className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2"
         >
-          <Label htmlFor="openBillSearch">
-            Bill number, customer name, or mobile number
-          </Label>
-          <div className="flex flex-wrap gap-2">
-            <Input
-              id="openBillSearch"
-              className={cn(field, "max-w-sm")}
-              value={openBillQuery}
-              onChange={(e) => setOpenBillQuery(e.target.value)}
-              placeholder="Search..."
-            />
-            <Link
-              href={`/bookings?q=${encodeURIComponent(openBillQuery)}`}
-              className={cn(
-                field,
-                "inline-flex w-auto items-center justify-center rounded-md border px-4 text-sm font-medium hover:bg-muted",
-              )}
-            >
-              Search in Monthly Bills
-            </Link>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            A saved bill&apos;s amounts are locked once it is confirmed; open
-            it from Monthly Bills to collect a payment or view it.
-          </p>
+          <Input
+            aria-label="Bill number, customer name, or mobile number"
+            className="h-9 max-w-xs"
+            value={openBillQuery}
+            onChange={(e) => setOpenBillQuery(e.target.value)}
+            placeholder="Bill no., customer name, or mobile..."
+          />
+          <Link
+            href={`/bookings?q=${encodeURIComponent(openBillQuery)}`}
+            className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium hover:bg-muted"
+          >
+            Search in Monthly Bills
+          </Link>
+          <span className="text-xs text-muted-foreground">
+            A confirmed bill&apos;s amounts are locked; open it from Monthly
+            Bills to collect a payment.
+          </span>
         </section>
       ) : null}
 
       {message ? (
         <p
           role="alert"
-          className="rounded-lg border border-destructive/40 bg-rejected-soft px-3 py-2 text-sm font-medium"
+          className="rounded-md border border-destructive/40 bg-rejected-soft px-3 py-1.5 text-sm font-medium"
         >
           {message}
         </p>
       ) : null}
 
-      {/* Customer details */}
-      <section
-        aria-label="Customer details"
-        className="grid gap-4 rounded-lg border p-4 sm:grid-cols-2"
-      >
-        <div className="grid gap-3">
-          <div className="grid gap-1">
-            <Label htmlFor="guestName">Customer name</Label>
-            <Input
-              id="guestName"
-              className={field}
-              value={v.guestName}
-              onChange={(e) => set({ guestName: e.target.value })}
-              aria-invalid={errors.guestName ? true : undefined}
-            />
-            {errors.guestName ? (
-              <p role="alert" className="text-sm text-destructive">
-                {errors.guestName}
-              </p>
-            ) : null}
-          </div>
-          <div className="grid gap-1">
-            <Label htmlFor="guestMobile">Mobile number</Label>
-            <Input
-              id="guestMobile"
-              inputMode="tel"
-              className={field}
-              value={v.guestMobile}
-              onChange={(e) => set({ guestMobile: e.target.value })}
-              aria-invalid={errors.guestMobile ? true : undefined}
-            />
-            {errors.guestMobile ? (
-              <p role="alert" className="text-sm text-destructive">
-                {errors.guestMobile}
-              </p>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="grid gap-3">
-          <div className="grid gap-1">
-            <Label htmlFor="checkInDate">Check-in date</Label>
-            <Input
-              id="checkInDate"
-              type="date"
-              className={field}
-              value={v.checkInDate}
-              onChange={(e) => set({ checkInDate: e.target.value })}
-              aria-invalid={errors.checkInDate ? true : undefined}
-            />
-          </div>
-          <div className="grid gap-1">
-            <Label htmlFor="checkOutDate">Check-out date</Label>
-            <Input
-              id="checkOutDate"
-              className={cn(field, "bg-muted")}
-              readOnly
-              value={
-                checkoutDate ? formatDisplayDate(checkoutDate) : "Add a day count below"
-              }
-            />
-          </div>
-          <div
-            className="grid grid-cols-2 gap-2 sm:grid-cols-3"
-            role="group"
-            aria-label="Care Of"
+      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[1fr_280px]">
+        {/* Left: customer details + resort lines */}
+        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto pr-1">
+          <section
+            aria-label="Customer details"
+            className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border p-3 sm:grid-cols-4"
           >
-            {activeCategories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={String(c.id) === v.coCategoryId}
-                className={cn(
-                  field,
-                  "rounded-md border px-3 text-sm font-medium",
-                  String(c.id) === v.coCategoryId
-                    ? "border-primary bg-accent"
-                    : "hover:bg-muted",
-                )}
-                onClick={() => chooseCategory(c.id)}
-              >
-                {c.name}
-              </button>
-            ))}
-          </div>
-          {errors.coCategoryId ? (
-            <p role="alert" className="text-sm text-destructive">
-              {errors.coCategoryId}
-            </p>
-          ) : null}
-          {category?.nameMode === "listed" ? (
-            <div className="grid gap-2">
-              <OptionPicker
-                key={category.id}
-                name="coEntryId"
-                label={`${category.name} name`}
-                options={pickerOptions}
-                value={v.coEntryId}
-                onChange={(id) => set({ coEntryId: id ? String(id) : null })}
-                placeholder="Type to search"
+            <div className="grid gap-1">
+              <Label htmlFor="guestName" className={label}>
+                Customer name
+              </Label>
+              <Input
+                id="guestName"
+                className={input}
+                value={v.guestName}
+                onChange={(e) => set({ guestName: e.target.value })}
+                aria-invalid={errors.guestName ? true : undefined}
               />
-              {!adding ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className={cn(field, "w-auto justify-self-start")}
-                  onClick={() => setAdding(true)}
-                >
-                  + Add a new {category.name.toLowerCase()}
-                </Button>
-              ) : (
-                <div className="grid gap-2 rounded-lg border p-3">
-                  <Label htmlFor="newCoName">
-                    New {category.name.toLowerCase()} name
-                  </Label>
-                  <Input
-                    id="newCoName"
-                    value={newName}
-                    maxLength={120}
-                    className={field}
-                    onChange={(e) => setNewName(e.target.value)}
-                  />
-                  {addMessage ? (
-                    <p role="alert" className="text-sm text-destructive">
-                      {addMessage}
-                    </p>
-                  ) : null}
-                  <div className="flex gap-2">
-                    <Button type="button" className={field} onClick={addEntry}>
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="guestMobile" className={label}>
+                Mobile number
+              </Label>
+              <Input
+                id="guestMobile"
+                inputMode="tel"
+                className={input}
+                value={v.guestMobile}
+                onChange={(e) => set({ guestMobile: e.target.value })}
+                aria-invalid={errors.guestMobile ? true : undefined}
+              />
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="checkInDate" className={label}>
+                Check-in date
+              </Label>
+              <Input
+                id="checkInDate"
+                type="date"
+                className={input}
+                value={v.checkInDate}
+                onChange={(e) => set({ checkInDate: e.target.value })}
+                aria-invalid={errors.checkInDate ? true : undefined}
+              />
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="checkOutDate" className={label}>
+                Check-out date
+              </Label>
+              <Input
+                id="checkOutDate"
+                className={cn(input, "bg-muted")}
+                readOnly
+                value={checkoutDate ? formatDisplayDate(checkoutDate) : "—"}
+              />
+            </div>
+            <div className="grid gap-1">
+              <Label htmlFor="coCategoryId" className={label}>
+                Care Of
+              </Label>
+              <select
+                id="coCategoryId"
+                className={cn(
+                  input,
+                  "rounded-md border bg-transparent px-2 text-sm",
+                )}
+                value={v.coCategoryId}
+                onChange={(e) => chooseCategory(e.target.value)}
+                aria-invalid={errors.coCategoryId ? true : undefined}
+              >
+                <option value="">Select</option>
+                {activeCategories.map((c) => (
+                  <option key={c.id} value={String(c.id)}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {category?.nameMode === "listed" ? (
+              <div className="col-span-2 grid gap-1 sm:col-span-1">
+                <OptionPicker
+                  key={category.id}
+                  name="coEntryId"
+                  label={`${category.name} name`}
+                  options={pickerOptions}
+                  value={v.coEntryId}
+                  onChange={(id) => set({ coEntryId: id ? String(id) : null })}
+                  placeholder="Type to search"
+                />
+              </div>
+            ) : null}
+            {category?.nameMode === "listed" ? (
+              <div className="col-span-2 flex flex-wrap items-end gap-2 sm:col-span-1">
+                {!adding ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setAdding(true)}
+                  >
+                    + Add new {category.name.toLowerCase()}
+                  </Button>
+                ) : (
+                  <div className="flex w-full flex-wrap items-end gap-2">
+                    <Input
+                      aria-label={`New ${category.name.toLowerCase()} name`}
+                      value={newName}
+                      maxLength={120}
+                      className="h-9 max-w-40"
+                      onChange={(e) => setNewName(e.target.value)}
+                    />
+                    <Button type="button" size="sm" onClick={addEntry}>
                       Add
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
-                      className={field}
+                      size="sm"
                       onClick={() => setAdding(false)}
                     >
-                      Not now
+                      Cancel
                     </Button>
+                    {addMessage ? (
+                      <p role="alert" className="text-xs text-destructive">
+                        {addMessage}
+                      </p>
+                    ) : null}
                   </div>
-                </div>
+                )}
+              </div>
+            ) : null}
+            {category?.nameMode === "typed" ? (
+              <div className="col-span-2 grid gap-1 sm:col-span-1">
+                <Label htmlFor="coName" className={label}>
+                  Name
+                </Label>
+                <Input
+                  id="coName"
+                  className={input}
+                  value={v.coName}
+                  maxLength={120}
+                  onChange={(e) => set({ coName: e.target.value })}
+                />
+              </div>
+            ) : null}
+            <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-span-4">
+              {!showDescription ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-xs text-muted-foreground"
+                  onClick={() => setShowDescription(true)}
+                >
+                  + Additional description
+                </Button>
+              ) : (
+                <>
+                  <Label htmlFor="description" className={cn(label, "shrink-0")}>
+                    Additional description
+                  </Label>
+                  <Input
+                    id="description"
+                    className="h-8 flex-1"
+                    value={v.description}
+                    onChange={(e) => set({ description: e.target.value })}
+                  />
+                </>
               )}
             </div>
-          ) : null}
-          {category?.nameMode === "typed" ? (
-            <div className="grid gap-1">
-              <Label htmlFor="coName">Name</Label>
+          </section>
+
+          <section
+            aria-label="Stay and tariff charges"
+            className="flex min-h-0 flex-1 flex-col gap-1"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold">Stay &amp; tariff</h2>
+              {errors.linesTotal ? (
+                <p role="alert" className="text-xs text-destructive">
+                  {errors.linesTotal}
+                </p>
+              ) : null}
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto rounded-md border">
+              <table className="w-full text-left">
+                <thead className="sticky top-0 border-b bg-muted/50 text-xs text-muted-foreground">
+                  <tr>
+                    <th className="px-2 py-1.5 font-medium">Tariff</th>
+                    <th className="px-2 py-1.5 font-medium">Resort</th>
+                    <th className="px-2 py-1.5 font-medium">People</th>
+                    <th className="px-2 py-1.5 font-medium">Days</th>
+                    <th className="px-2 py-1.5 text-right font-medium">
+                      Total
+                    </th>
+                    <th className="px-2 py-1.5">
+                      <span className="sr-only">Remove</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {v.lines.map((l, i) => (
+                    <tr key={i}>
+                      <td className="px-2 py-1">
+                        <div className="flex items-center gap-1.5">
+                          {i === v.lines.length - 1 ? (
+                            <button
+                              type="button"
+                              aria-label="Add another resort line"
+                              className="flex size-6 shrink-0 items-center justify-center rounded-full border text-primary hover:bg-accent"
+                              onClick={addLine}
+                            >
+                              +
+                            </button>
+                          ) : (
+                            <span className="size-6 shrink-0" aria-hidden="true" />
+                          )}
+                          <Input
+                            type="number"
+                            min={0}
+                            step="0.01"
+                            className="h-8 w-24"
+                            value={l.tariff}
+                            onChange={(e) =>
+                              setLine(i, { tariff: e.target.value })
+                            }
+                            aria-invalid={errors.lines?.[i] ? true : undefined}
+                          />
+                        </div>
+                      </td>
+                      <td className="px-2 py-1">
+                        <select
+                          className="h-8 w-full rounded-md border bg-transparent px-2 text-sm"
+                          value={l.resortId}
+                          onChange={(e) =>
+                            setLine(i, { resortId: e.target.value })
+                          }
+                        >
+                          <option value="">Select resort</option>
+                          {options.resorts
+                            .filter((r) => r.active || r.id === l.resortId)
+                            .map((r) => (
+                              <option key={r.id} value={r.id}>
+                                {r.name}
+                              </option>
+                            ))}
+                        </select>
+                      </td>
+                      <td className="px-2 py-1">
+                        <Input
+                          type="number"
+                          min={1}
+                          className="h-8 w-16"
+                          value={l.pax}
+                          onChange={(e) =>
+                            setLine(i, { pax: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td className="px-2 py-1">
+                        <Input
+                          type="number"
+                          min={1}
+                          className="h-8 w-16"
+                          value={l.nights}
+                          onChange={(e) =>
+                            setLine(i, { nights: e.target.value })
+                          }
+                        />
+                      </td>
+                      <td className="px-2 py-1 text-right tabular-nums">
+                        {preview.ok
+                          ? formatPaise(preview.lineAmounts[i] ?? 0)
+                          : "—"}
+                      </td>
+                      <td className="px-2 py-1 text-center">
+                        {v.lines.length > 2 ? (
+                          <button
+                            type="button"
+                            aria-label={`Remove line ${i + 1}`}
+                            className="text-muted-foreground hover:text-destructive"
+                            onClick={() => removeLine(i)}
+                          >
+                            ✕
+                          </button>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        {/* Right: live total and actions, always in view */}
+        <div className="flex min-h-0 flex-col gap-2">
+          <section
+            aria-label="Payment summary"
+            className="grid gap-2 rounded-md border p-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">Total</span>
+              <span className="text-base font-semibold tabular-nums">
+                {formatPaise(totalPaise)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="advance" className={label}>
+                Advance
+              </Label>
               <Input
-                id="coName"
-                className={field}
-                value={v.coName}
-                maxLength={120}
-                onChange={(e) => set({ coName: e.target.value })}
+                id="advance"
+                type="number"
+                min={0}
+                step="0.01"
+                className="h-8 w-28 text-right"
+                value={v.advance}
+                onChange={(e) => set({ advance: e.target.value })}
+                aria-invalid={errors.advance ? true : undefined}
               />
             </div>
-          ) : null}
-          {!showDescription ? (
+            {errors.advance ? (
+              <p role="alert" className="text-xs text-destructive">
+                {errors.advance}
+              </p>
+            ) : null}
+            <div className="flex items-center justify-between gap-2 border-t pt-2">
+              <span className="text-sm font-semibold">Balance</span>
+              <span className="text-base font-semibold tabular-nums">
+                {formatPaise(balancePaise)}
+              </span>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="Payment method"
+              className="flex gap-1 border-t pt-2"
+            >
+              {(["cash", "upi", "card"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="radio"
+                  aria-checked={v.method === m}
+                  className={cn(
+                    "h-8 flex-1 rounded-md border text-xs font-medium capitalize",
+                    v.method === m
+                      ? "border-primary bg-accent"
+                      : "hover:bg-muted",
+                  )}
+                  onClick={() => set({ method: m })}
+                >
+                  {m}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <div className="mt-auto grid gap-2 border-t pt-2">
             <Button
               type="button"
-              variant="ghost"
-              className="w-auto justify-self-start text-sm text-muted-foreground"
-              onClick={() => setShowDescription(true)}
+              disabled={pending}
+              onClick={() => save(true)}
             >
-              + Additional description
+              {pending ? "Saving…" : "Save Bill"}
             </Button>
-          ) : (
-            <div className="grid gap-1">
-              <Label htmlFor="description">Additional description</Label>
-              <Input
-                id="description"
-                className={field}
-                value={v.description}
-                onChange={(e) => set({ description: e.target.value })}
-              />
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Stay & tariff */}
-      <section aria-label="Stay and tariff charges" className="grid gap-2">
-        <h2 className="text-lg font-semibold">Stay &amp; tariff</h2>
-        {errors.linesTotal ? (
-          <p role="alert" className="text-sm text-destructive">
-            {errors.linesTotal}
-          </p>
-        ) : null}
-        <div className="overflow-x-auto rounded-lg border">
-          <table className="w-full text-left">
-            <thead className="border-b bg-muted/50 text-xs text-muted-foreground">
-              <tr>
-                <th className="px-3 py-2 font-medium">Tariff</th>
-                <th className="px-3 py-2 font-medium">Resort</th>
-                <th className="px-3 py-2 font-medium">People</th>
-                <th className="px-3 py-2 font-medium">Days</th>
-                <th className="px-3 py-2 text-right font-medium">Total</th>
-                <th className="px-3 py-2">
-                  <span className="sr-only">Remove</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {v.lines.map((l, i) => (
-                <tr key={i}>
-                  <td className="px-3 py-2">
-                    <div className="flex items-center gap-2">
-                      {i === v.lines.length - 1 ? (
-                        <button
-                          type="button"
-                          aria-label="Add another resort line"
-                          className="flex size-7 shrink-0 items-center justify-center rounded-full border text-primary hover:bg-accent"
-                          onClick={addLine}
-                        >
-                          +
-                        </button>
-                      ) : (
-                        <span className="size-7 shrink-0" aria-hidden="true" />
-                      )}
-                      <Input
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        className="min-h-9 w-28"
-                        value={l.tariff}
-                        onChange={(e) =>
-                          setLine(i, { tariff: e.target.value })
-                        }
-                        aria-invalid={
-                          errors.lines?.[i] ? true : undefined
-                        }
-                      />
-                    </div>
-                  </td>
-                  <td className="px-3 py-2">
-                    <select
-                      className="min-h-9 w-full rounded-md border bg-transparent px-2 text-sm"
-                      value={l.resortId}
-                      onChange={(e) =>
-                        setLine(i, { resortId: e.target.value })
-                      }
-                    >
-                      <option value="">Select resort</option>
-                      {options.resorts
-                        .filter((r) => r.active || r.id === l.resortId)
-                        .map((r) => (
-                          <option key={r.id} value={r.id}>
-                            {r.name}
-                          </option>
-                        ))}
-                    </select>
-                  </td>
-                  <td className="px-3 py-2">
-                    <Input
-                      type="number"
-                      min={1}
-                      className="min-h-9 w-20"
-                      value={l.pax}
-                      onChange={(e) => setLine(i, { pax: e.target.value })}
-                    />
-                  </td>
-                  <td className="px-3 py-2">
-                    <Input
-                      type="number"
-                      min={1}
-                      className="min-h-9 w-20"
-                      value={l.nights}
-                      onChange={(e) =>
-                        setLine(i, { nights: e.target.value })
-                      }
-                    />
-                  </td>
-                  <td className="px-3 py-2 text-right tabular-nums">
-                    {preview.ok ? formatPaise(preview.lineAmounts[i] ?? 0) : "—"}
-                  </td>
-                  <td className="px-3 py-2 text-center">
-                    {v.lines.length > 2 ? (
-                      <button
-                        type="button"
-                        aria-label={`Remove line ${i + 1}`}
-                        className="text-muted-foreground hover:text-destructive"
-                        onClick={() => removeLine(i)}
-                      >
-                        ✕
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* Payment summary */}
-      <section
-        aria-label="Payment summary"
-        className="grid gap-3 rounded-lg border p-4 sm:max-w-sm sm:justify-self-end"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-muted-foreground">Total</span>
-          <span className="text-lg font-semibold tabular-nums">
-            {formatPaise(totalPaise)}
-          </span>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <Label htmlFor="advance" className="text-sm text-muted-foreground">
-            Advance
-          </Label>
-          <Input
-            id="advance"
-            type="number"
-            min={0}
-            step="0.01"
-            className="min-h-9 w-32 text-right"
-            value={v.advance}
-            onChange={(e) => set({ advance: e.target.value })}
-            aria-invalid={errors.advance ? true : undefined}
-          />
-        </div>
-        {errors.advance ? (
-          <p role="alert" className="text-sm text-destructive">
-            {errors.advance}
-          </p>
-        ) : null}
-        <div className="flex items-center justify-between gap-3 border-t pt-2">
-          <span className="font-semibold">Balance</span>
-          <span className="text-lg font-semibold tabular-nums">
-            {formatPaise(balancePaise)}
-          </span>
-        </div>
-        <div
-          role="radiogroup"
-          aria-label="Payment method"
-          className="flex gap-2 border-t pt-3"
-        >
-          {(["cash", "upi", "card"] as const).map((m) => (
-            <button
-              key={m}
+            <Button
               type="button"
-              role="radio"
-              aria-checked={v.method === m}
-              className={cn(
-                "min-h-9 flex-1 rounded-md border px-2 text-sm font-medium capitalize",
-                v.method === m ? "border-primary bg-accent" : "hover:bg-muted",
-              )}
-              onClick={() => set({ method: m })}
+              variant="outline"
+              disabled={pending}
+              onClick={() => save(false)}
             >
-              {m}
-            </button>
-          ))}
+              Save as Open Bill
+            </Button>
+          </div>
         </div>
-      </section>
-
-      {/* Actions */}
-      <footer className="flex flex-wrap items-center gap-3 border-t pt-4">
-        <Button
-          type="button"
-          className={cn(field, "w-auto")}
-          disabled={pending}
-          onClick={() => save(true)}
-        >
-          {pending ? "Saving…" : "Save Bill"}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className={cn(field, "w-auto")}
-          disabled={pending}
-          onClick={() => save(false)}
-        >
-          Save as Open Bill
-        </Button>
-      </footer>
+      </div>
     </div>
   );
 }
