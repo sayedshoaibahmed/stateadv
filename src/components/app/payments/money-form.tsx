@@ -10,6 +10,7 @@ import {
   ProofUploader,
   type UploadedFile,
 } from "@/components/app/payments/proof-uploader";
+import { SplitPaymentForm } from "@/components/app/payments/split-payment-form";
 import { addMoneyAction, updateWaitingAction } from "@/lib/payments/actions";
 import {
   METHODS,
@@ -100,6 +101,17 @@ export function MoneyForm({
   );
   const chosenProvider = providers.find((p) => String(p.id) === v.providerId);
 
+  const [split, setSplit] = useState(false);
+  if (split)
+    return (
+      <SplitPaymentForm
+        booking={booking}
+        providers={providers}
+        today={today}
+        onSingle={() => setSplit(false)}
+      />
+    );
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setMessage(null);
@@ -186,6 +198,18 @@ export function MoneyForm({
         >
           {message}
         </p>
+      ) : null}
+
+      {mode === "create" && kind === "payment" ? (
+        <Button
+          type="button"
+          variant="outline"
+          className={cn(field, "justify-self-start")}
+          disabled={uploading}
+          onClick={() => setSplit(true)}
+        >
+          Split payment (e.g. part cash, part UPI)
+        </Button>
       ) : null}
 
       <div className="grid gap-1 sm:max-w-72">

@@ -209,6 +209,21 @@ Triggers on bookings:
 - A status change out of cancelled/no_show is blocked.
 - Amount columns are immutable while cancelled/no_show (only the charge can change, via RPC with a reason).
 
+### 2.8a `booking_lines` (one row per resort leg of a multi-resort bill, migration 26)
+| Column | Type | Rules |
+|---|---|---|
+| id | uuid PK | |
+| booking_id | uuid not null FK → bookings | |
+| line_no | int not null | `UNIQUE (booking_id, line_no)`, `CHECK (line_no between 1 and 10)` |
+| resort_id | uuid not null FK → resorts | |
+| tariff_per_person_paise | bigint not null | `CHECK (between 0 and 1e15)` |
+| pax | int not null | `CHECK (pax between 1 and 1000)` |
+| nights | int not null | days spent at this resort, `CHECK (nights between 1 and 366)` |
+| base_amount_paise | bigint not null | pax × tariff (× nights if per night) |
+| created_at / created_by | timestamptz / uuid | |
+
+A single-resort booking has `bookings.line_count = 1` and no lines. A booking with 2–10 lines has the line totals as its own (`pax` = largest headcount, `nights` = sum, `base_amount_paise` = sum); a deferred trigger checks this at commit. Created only by `create_booking_lines`. Rows are never changed or deleted.
+
 ### 2.9 `payment_schedules` (Payment Plan)
 | Column | Type | Rules |
 |---|---|---|

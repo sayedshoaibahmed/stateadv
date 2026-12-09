@@ -32,6 +32,7 @@ export function ProofUploader({
   onChange,
   error,
   max = MAX_FILES_PER_ITEM,
+  id = `proof-${kind}`,
 }: {
   kind: "payment" | "refund";
   bookingId: string;
@@ -40,6 +41,8 @@ export function ProofUploader({
   onChange: (files: UploadedFile[], busy: boolean) => void;
   error?: string;
   max?: number;
+  /** set when a page shows more than one uploader */
+  id?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -121,19 +124,19 @@ export function ProofUploader({
 
   return (
     <div className="grid gap-2">
-      <Label htmlFor={`proof-${kind}`}>{label}</Label>
+      <Label htmlFor={id}>{label}</Label>
       <input
         ref={input}
-        id={`proof-${kind}`}
+        id={id}
         type="file"
         multiple
         accept="image/jpeg,image/png,image/webp,application/pdf"
         disabled={busy || files.length >= max}
         onChange={(e) => pick(e.target.files)}
         className="min-h-11 w-full rounded-lg border bg-background px-2 py-2 text-base sm:text-sm"
-        aria-describedby={`proof-${kind}-help`}
+        aria-describedby={`${id}-help`}
       />
-      <p id={`proof-${kind}-help`} className="text-sm text-muted-foreground">
+      <p id={`${id}-help`} className="text-sm text-muted-foreground">
         JPG, PNG, WEBP or PDF, up to 10 MB each, at most {max} files.
       </p>
       {busy ? (

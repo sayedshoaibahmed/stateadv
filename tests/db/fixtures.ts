@@ -66,6 +66,8 @@ export async function setupWorld(): Promise<World> {
     `select id, name from public.co_categories`,
   );
   const catId = (n: string) => catRows.find((c) => c.name === n)!.id;
+  // Migration 26 switches "Own" off for the billing screen; the C/O rule tests still need all four examples switched on.
+  await db.exec(`update public.co_categories set is_active = true where name = 'Own'`);
   const cat = {
     agent: catId("Agent"),
     partner: catId("Partner"),

@@ -22,6 +22,7 @@ vi.mock("@/lib/storage/actions", () => ({
 }));
 
 import { MoneyForm } from "@/components/app/payments/money-form";
+import { SplitPaymentForm } from "@/components/app/payments/split-payment-form";
 import {
   MoneyDetailBody,
   MoneyDetailView,
@@ -719,6 +720,36 @@ describe("Add / change forms (PV-18..)", () => {
     expect(t).toContain("Add Payment");
     expect(out).toContain("min-h-11");
     expect(out).toContain("min-h-12");
+  });
+  it("PV-18b: Add Payment offers a split payment (part cash, part UPI); a refund or an edit does not", () => {
+    expect(text(form("payment"))).toContain("Split payment");
+    expect(text(form("refund"))).not.toContain("Split payment");
+    expect(text(form("payment", "edit"))).not.toContain("Split payment");
+  });
+  it("PV-18c: the split screen starts with a Cash part and a UPI part, each with its own proof box, and shows the pending amount", () => {
+    const out = html(
+      h(SplitPaymentForm, {
+        booking: info,
+        providers,
+        today: "2026-11-12",
+        onSingle: () => undefined,
+      }),
+    );
+    const t = text(out);
+    for (const w of [
+      "Pending Amount ₹3,500",
+      "Part 1",
+      "Part 2",
+      "+ Add another part",
+      "Fill remaining ₹3,500",
+      "Save split payment",
+      "Single payment instead",
+      "Still pending after this ₹3,500",
+    ])
+      expect(t).toContain(w);
+    expect(out.match(/type="file"/g)).toHaveLength(2);
+    const ids = out.match(/ id="[^"]+"/g) ?? [];
+    expect(new Set(ids).size).toBe(ids.length); // no two elements share an id
   });
   it("PV-19: Add Refund: the four figures from the database, the most you can refund, quick reasons, the reason box", () => {
     const t = text(form("refund"));

@@ -240,3 +240,43 @@ export function refundHelp(f: RefundFigures): string[] {
     `Most you can refund: ${formatPaise(Math.max(f.mostPaise, 0))}`,
   ];
 }
+
+// ------------------------------------------------------------ split payment (one visit, several methods)
+
+export const MAX_SPLIT_PARTS = 5;
+
+/** One method's share of a split payment. Date, time and remarks are shared by all parts. */
+export type SplitPart = Pick<
+  MoneyFormValues,
+  "amount" | "method" | "providerId" | "providerOther" | "reference"
+>;
+
+export const emptySplitPart = (method: Method | "" = ""): SplitPart => ({
+  amount: "",
+  method,
+  providerId: "",
+  providerOther: "",
+  reference: "",
+});
+
+/** What the parts add up to; a part without a usable amount counts as nothing. */
+export function splitTotal(parts: readonly SplitPart[]): number {
+  return parts.reduce((sum, p) => {
+    const a = rupees(p.amount, null);
+    return "error" in a ? sum : sum + a.paise;
+  }, 0);
+}
+
+/** Every part is checked by the same rules as a single payment, BEFORE any of them is saved. */
+export function validateSplit(
+  parts: readonly (SplitPart & { files: number })[],
+  shared: MoneyFormValues,
+  o: { today?: string; providers: readonly ProviderChoice[] },
+): FormErrors[] {
+  return parts.map(({ files, ...part }) =>
+    validateMoney(
+      { ...shared, ...part },
+      { kind: "payment", today: o.today, files, providers: o.providers },
+    ),
+  );
+}

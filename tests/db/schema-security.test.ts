@@ -149,6 +149,7 @@ describe("Row Level Security and privileges (SEC-01..05)", () => {
       "change_cancellation_charge",
       "complete_password_change",
       "create_booking",
+      "create_booking_lines",
       "dashboard_alerts",
       "dashboard_by_date",
       "dashboard_by_resort",
